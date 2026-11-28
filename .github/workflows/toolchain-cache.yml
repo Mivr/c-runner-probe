@@ -63,6 +63,8 @@ jobs:
       - name: Phase mutants
         if: inputs.mode == 'use'
         timeout-minutes: 45
+        env:
+          MEMCAP: 11G
         run: PHASES=mutants bash tools/probe/leaf.sh //lib/fmt/jpull:jpull
       - name: Stop NativeLink and size the data directory
         if: always()
