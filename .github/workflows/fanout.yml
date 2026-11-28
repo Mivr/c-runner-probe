@@ -9,6 +9,43 @@ jobs:
   leaf:
     runs-on: ubuntu-24.04
     timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {module: core, rep: 1, label: '//lib/base/core:core'}
+          - {module: core, rep: 2, label: '//lib/base/core:core'}
+          - {module: core, rep: 3, label: '//lib/base/core:core'}
+          - {module: jdom, rep: 1, label: '//lib/fmt/jdom:jdom'}
+          - {module: jdom, rep: 2, label: '//lib/fmt/jdom:jdom'}
+          - {module: jdom, rep: 3, label: '//lib/fmt/jdom:jdom'}
+          - {module: jkidx, rep: 1, label: '//lib/fmt/jkidx:jkidx'}
+          - {module: jkidx, rep: 2, label: '//lib/fmt/jkidx:jkidx'}
+          - {module: jkidx, rep: 3, label: '//lib/fmt/jkidx:jkidx'}
+          - {module: jlex, rep: 1, label: '//lib/fmt/jlex:jlex'}
+          - {module: jlex, rep: 2, label: '//lib/fmt/jlex:jlex'}
+          - {module: jlex, rep: 3, label: '//lib/fmt/jlex:jlex'}
+          - {module: jnum, rep: 1, label: '//lib/fmt/jnum:jnum'}
+          - {module: jnum, rep: 2, label: '//lib/fmt/jnum:jnum'}
+          - {module: jnum, rep: 3, label: '//lib/fmt/jnum:jnum'}
+          - {module: jpnum, rep: 1, label: '//lib/fmt/jpnum:jpnum'}
+          - {module: jpnum, rep: 2, label: '//lib/fmt/jpnum:jpnum'}
+          - {module: jpnum, rep: 3, label: '//lib/fmt/jpnum:jpnum'}
+          - {module: jpull, rep: 1, label: '//lib/fmt/jpull:jpull'}
+          - {module: jpull, rep: 2, label: '//lib/fmt/jpull:jpull'}
+          - {module: jpull, rep: 3, label: '//lib/fmt/jpull:jpull'}
+          - {module: jstr, rep: 1, label: '//lib/fmt/jstr:jstr'}
+          - {module: jstr, rep: 2, label: '//lib/fmt/jstr:jstr'}
+          - {module: jstr, rep: 3, label: '//lib/fmt/jstr:jstr'}
+          - {module: jtok, rep: 1, label: '//lib/fmt/jtok:jtok'}
+          - {module: jtok, rep: 2, label: '//lib/fmt/jtok:jtok'}
+          - {module: jtok, rep: 3, label: '//lib/fmt/jtok:jtok'}
+          - {module: jutf8, rep: 1, label: '//lib/fmt/jutf8:jutf8'}
+          - {module: jutf8, rep: 2, label: '//lib/fmt/jutf8:jutf8'}
+          - {module: jutf8, rep: 3, label: '//lib/fmt/jutf8:jutf8'}
+          - {module: jw, rep: 1, label: '//lib/fmt/jw:jw'}
+          - {module: jw, rep: 2, label: '//lib/fmt/jw:jw'}
+          - {module: jw, rep: 3, label: '//lib/fmt/jw:jw'}
     env:
       PROBE_TAG: ${{ matrix.module }}-r${{ matrix.rep }}
       TO_toolchain: "900"
@@ -55,7 +92,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: probe-${{ env.PROBE_TAG }}
+          name: probe-${{ matrix.module }}-r${{ matrix.rep }}
           path: |
             ${{ runner.temp }}/probe/out/phases.jsonl
             ${{ runner.temp }}/probe/out/setup.txt
