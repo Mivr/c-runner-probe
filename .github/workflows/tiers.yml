@@ -14,6 +14,10 @@ on:
         description: "1 = apply tools/probe/gate-killsession.patch"
         default: '1'
         type: string
+      coreoff:
+        description: "1 = set kernel.core_pattern=core on the runner (no crash reporter per crashing test)"
+        default: '1'
+        type: string
       memcap:
         description: "memory cap for the mutants phase, e.g. 10G (empty = none)"
         default: ''
@@ -23,6 +27,7 @@ permissions:
 env:
   JOBS: "4"
   KILLSESSION: ${{ inputs.killsession }}
+  COREOFF: ${{ inputs.coreoff }}
 jobs:
   subsystem-tests:
     if: inputs.only != 'mutants'
