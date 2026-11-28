@@ -1,0 +1,98 @@
+name: toolchain-cache
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "populate (toolchain phase only, then save the cache) or use (restore the cache, run the full leaf gate)"
+        required: true
+        default: populate
+        type: choice
+        options: [populate, use]
+permissions:
+  contents: read
+env:
+  JOBS: "4"
+  MODE: cache-only
+  OVERLAY: gate/.buckconfig.cache-only
+  PROBE_TAG: jpull-${{ inputs.mode }}
+  TO_toolchain: "900"
+  TO_default: "1500"
+  TO_san: "1500"
+  TO_mutants: "2400"
+jobs:
+  leaf:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+      - name: Sampler
+        run: |
+          mkdir -p "$RUNNER_TEMP/probe/out"
+          nohup bash tools/probe/sampler.sh "$RUNNER_TEMP/probe/out/sampler.txt" >/dev/null 2>&1 &
+      - name: Setup (machine facts)
+        run: bash tools/probe/setup.sh 2>&1 | tee "$RUNNER_TEMP/probe/out/setup.txt"
+      - name: Cache key
+        id: key
+        run: echo "key=nl-toolchain-v1-$(git -C gate rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+      - name: Restore toolchain cache
+        if: inputs.mode == 'use'
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ runner.temp }}/nl-data
+          key: ${{ steps.key.outputs.key }}
+          fail-on-cache-miss: true
+      - name: Pull NativeLink image
+        run: timeout 300 docker pull ghcr.io/tracemachina/nativelink:v1.6.6 >/dev/null
+      - name: Start NativeLink sidecar
+        run: |
+          du -sh "$RUNNER_TEMP/nl-data" 2>/dev/null || echo "no nl-data yet"
+          timeout 120 bash tools/probe/nl-sidecar.sh up "$RUNNER_TEMP/nl-data"
+      - name: Phase toolchain
+        timeout-minutes: 40
+        run: PHASES=toolchain bash tools/probe/leaf.sh //lib/fmt/jpull:jpull
+      - name: Phase default
+        if: inputs.mode == 'use'
+        timeout-minutes: 40
+        run: PHASES=default bash tools/probe/leaf.sh //lib/fmt/jpull:jpull
+      - name: Phase san
+        if: inputs.mode == 'use'
+        timeout-minutes: 40
+        run: PHASES=san bash tools/probe/leaf.sh //lib/fmt/jpull:jpull
+      - name: Phase mutants
+        if: inputs.mode == 'use'
+        timeout-minutes: 45
+        run: PHASES=mutants bash tools/probe/leaf.sh //lib/fmt/jpull:jpull
+      - name: Stop NativeLink and size the data directory
+        if: always()
+        run: |
+          bash tools/probe/nl-sidecar.sh down
+          du -sb "$RUNNER_TEMP/nl-data" | tee "$RUNNER_TEMP/probe/out/nl-data-size.txt"
+          du -sh "$RUNNER_TEMP/nl-data"
+      - name: Save toolchain cache
+        if: inputs.mode == 'populate'
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ runner.temp }}/nl-data
+          key: ${{ steps.key.outputs.key }}
+      - name: Summary
+        if: always()
+        run: |
+          PROBE_OUT=$RUNNER_TEMP/probe/out
+          { echo "## $PROBE_TAG"; python3 tools/probe/summarize.py "$PROBE_OUT/phases.jsonl"; } >> "$GITHUB_STEP_SUMMARY" || true
+      - name: Sampler and OOM log
+        if: always()
+        run: |
+          tail -n 40 "$RUNNER_TEMP/probe/out/sampler.txt" || true
+          sudo dmesg | grep -i oom || echo "no oom in dmesg"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: probe-${{ env.PROBE_TAG }}
+          path: |
+            ${{ runner.temp }}/probe/out/phases.jsonl
+            ${{ runner.temp }}/probe/out/setup.txt
+            ${{ runner.temp }}/probe/out/sampler.txt
+            ${{ runner.temp }}/probe/out/nl-data-size.txt
+          retention-days: 7
