@@ -7,3 +7,13 @@ It holds a copy of eleven small C library modules (a JSON family and a core
 module), the gate as a submodule, and a pinned Buck2 binary under
 `tools/probe/bin/`. It is not maintained and may be deleted at any time.
 No licence is granted for the module sources.
+
+## Probe tooling
+
+`tools/probe/` holds the measurement scripts and `.github/workflows/` the
+workflows that run them on free `ubuntu-24.04` runners with no remote cache:
+
+- `setup.sh`: unpack the pinned Buck2, apply `gate-local-only.patch` to the gate
+  checkout (never committed to the gate), print machine facts.
+- `leaf.sh <//pkg:lib>...`: the leaf gate in local-only mode, one JSON line per phase.
+- `leaf.yml`, `fanout.yml`, `tiers.yml`: manually or push-triggered measurement workflows.

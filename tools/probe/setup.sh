@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+# setup.sh: unpack + sha-check the pinned Buck2, make sure libxml2 is there, apply the local-only patch to the
+# gate checkout, print machine facts. Run from the repository root. Idempotent.
+# Env: PROBE_HOME (default ${RUNNER_TEMP:-/tmp}/probe): holds bin/buck2 and out/.
+set -euo pipefail
+ROOT=$(cd "$(dirname "$0")/../.." && pwd); cd "$ROOT"
+PROBE_HOME=${PROBE_HOME:-${RUNNER_TEMP:-/tmp}/probe}
+mkdir -p "$PROBE_HOME/bin" "$PROBE_HOME/out"
+BIN="$PROBE_HOME/bin/buck2"
+zstd -d -q -f -o "$BIN" tools/probe/bin/buck2.zst; chmod +x "$BIN"
+want=$(tr -d '[:space:]' < gate/tools/buck2.version); have=$(sha256sum "$BIN" | cut -d' ' -f1)
+echo "buck2 sha256 want=$want have=$have"; [ "$want" = "$have" ] || { echo "buck2 sha mismatch" >&2; exit 1; }
+SUDO=""; [ "$(id -u)" = 0 ] || SUDO=sudo
+if ! ldconfig -p | grep -q 'libxml2.so.2 '; then
+  $SUDO apt-get update -qq >/dev/null && $SUDO apt-get install -y -qq libxml2 >/dev/null
+fi
+ldconfig -p | grep 'libxml2.so.2 ' | head -1
+if [ -f gate/.buckconfig.local-only ]; then echo "local-only patch already applied"
+elif command -v git >/dev/null; then git -C gate apply ../tools/probe/gate-local-only.patch && echo "local-only patch applied (git apply)"
+else (cd gate && patch -p1 < ../tools/probe/gate-local-only.patch) && echo "local-only patch applied (patch)"; fi
+test -f gate/.buckconfig.local-only
+echo "== machine"
+echo "nproc=$(nproc)"; free -m | awk '/^Mem:/{print "ram_mb=" $2 " avail_mb=" $7}'
+echo "cpu_model=$(lscpu | sed -n 's/^Model name:[[:space:]]*//p' | head -1)"
+df -h / "$PROBE_HOME" 2>/dev/null | sed 's/^/disk: /'
+echo "cgroup_cpu_max=$(cat /sys/fs/cgroup/cpu.max 2>/dev/null || echo n/a) cgroup_mem_max=$(cat /sys/fs/cgroup/memory.max 2>/dev/null || echo n/a)"
+if (ss -ltn 2>/dev/null || netstat -ltn 2>/dev/null) | grep -q ':29092 '; then echo "WARNING: something listens on 29092"; else echo "nothing listens on 29092"; fi
+echo "BUCK2_BIN=$BIN"
