@@ -26,10 +26,10 @@ if [ "${KILLSESSION:-0}" = 1 ]; then
   if grep -q 'def kill_session' gate/mutate/tool.py; then echo "killsession patch already applied"
   else git -C gate apply ../tools/probe/gate-killsession.patch && echo "killsession patch applied"; fi
 fi
-# COREOFF=1: stop the kernel piping every crashing test to the image's crash reporter (the tests already set
+# COREOFF=1 (default): stop the kernel piping every crashing test to the image's crash reporter (the tests already set
 # RLIMIT_CORE 0, which a piped core_pattern ignores). Only for a throwaway CI machine.
 echo "core_pattern=$(cat /proc/sys/kernel/core_pattern)"
-if [ "${COREOFF:-0}" = 1 ]; then $SUDO sysctl -q -w kernel.core_pattern=core && echo "core_pattern now=$(cat /proc/sys/kernel/core_pattern)"; fi
+if [ "${COREOFF:-1}" = 1 ]; then $SUDO sysctl -q -w kernel.core_pattern=core && echo "core_pattern now=$(cat /proc/sys/kernel/core_pattern)"; fi
 echo "== machine"
 echo "nproc=$(nproc)"; free -m | awk '/^Mem:/{print "ram_mb=" $2 " avail_mb=" $7}'
 echo "cpu_model=$(lscpu | sed -n 's/^Model name:[[:space:]]*//p' | head -1)"

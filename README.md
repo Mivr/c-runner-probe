@@ -17,3 +17,9 @@ workflows that run them on free `ubuntu-24.04` runners with no remote cache:
   checkout (never committed to the gate), print machine facts.
 - `leaf.sh <//pkg:lib>...`: the leaf gate in local-only mode, one JSON line per phase.
 - `leaf.yml`, `fanout.yml`, `tiers.yml`: manually or push-triggered measurement workflows.
+
+## Crash reporter
+
+`tools/probe/setup.sh` sets `kernel.core_pattern=core` on the runner before any test runs (`COREOFF=0` keeps the
+image default). With the image default, Ubuntu's crash reporter is started for every crashing mutant test and
+mutation jobs lost their runner at 11 to 12.5 GB of memory; with it off the same jobs passed at 1.5 GB.
