@@ -53,7 +53,7 @@ run_phase() { # phase, timeout_s, buck2 args...
   if [ -n "${MEMCAP:-}" ] && [ "$(id -u)" != 0 ] && command -v systemd-run >/dev/null; then
     # run the phase in a memory-capped cgroup scope so a runaway mutant is killed there, not the runner agent
     timeout -k 20 "$to" sudo systemd-run --scope --quiet -p MemoryMax="$MEMCAP" -p MemorySwapMax=0 \
-      sudo -E -u "$(id -un)" env "PATH=$PATH" "$B" "$@" >"$log" 2>&1; rc=$?
+      sudo -E -u "$(id -un)" env "PATH=$PATH" "HOME=$HOME" "BUCK2_BIN=$BUCK2_BIN" "$B" "$@" >"$log" 2>&1; rc=$?
   else
     timeout -k 20 "$to" "$B" "$@" >"$log" 2>&1; rc=$?
   fi
