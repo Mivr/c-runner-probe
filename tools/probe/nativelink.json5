@@ -1,0 +1,17 @@
+// Loopback cache sidecar: filesystem CAS + AC under /data (a directory the workflow saves/restores).
+{
+  stores: [
+    { name: "CAS", filesystem: { content_path: "/data/cas/content", temp_path: "/data/cas/tmp", eviction_policy: { max_bytes: 6000000000 } } },
+    { name: "AC", filesystem: { content_path: "/data/ac/content", temp_path: "/data/ac/tmp", eviction_policy: { max_bytes: 200000000 } } },
+  ],
+  servers: [{
+    listener: { http: { socket_address: "127.0.0.1:29092" } },
+    services: {
+      cas: [{ instance_name: "", cas_store: "CAS" }],
+      ac: [{ instance_name: "", ac_store: "AC" }],
+      capabilities: [{ instance_name: "" }],
+      bytestream: [{ instance_name: "", cas_store: "CAS" }],
+      health: {},
+    },
+  }],
+}

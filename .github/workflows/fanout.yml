@@ -1,0 +1,63 @@
+name: fanout
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  JOBS: "4"
+jobs:
+  leaf:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    env:
+      PROBE_TAG: ${{ matrix.module }}-r${{ matrix.rep }}
+      TO_toolchain: "900"
+      TO_default: "1500"
+      TO_san: "1500"
+      TO_mutants: "2400"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+      - name: Sampler
+        run: |
+          mkdir -p "$RUNNER_TEMP/probe/out"
+          nohup bash tools/probe/sampler.sh "$RUNNER_TEMP/probe/out/sampler.txt" >/dev/null 2>&1 &
+      - name: Setup (machine facts)
+        run: bash tools/probe/setup.sh 2>&1 | tee "$RUNNER_TEMP/probe/out/setup.txt"
+      - name: Phase toolchain
+        id: ph_toolchain
+        timeout-minutes: 40
+        run: PHASES=toolchain bash tools/probe/leaf.sh ${{ matrix.label }}
+      - name: Phase default
+        id: ph_default
+        timeout-minutes: 40
+        run: PHASES=default bash tools/probe/leaf.sh ${{ matrix.label }}
+      - name: Phase san
+        id: ph_san
+        timeout-minutes: 40
+        run: PHASES=san bash tools/probe/leaf.sh ${{ matrix.label }}
+      - name: Phase mutants
+        id: ph_mutants
+        timeout-minutes: 70
+        run: PHASES=mutants bash tools/probe/leaf.sh ${{ matrix.label }}
+      - name: Summary
+        if: always()
+        run: |
+          PROBE_OUT=$RUNNER_TEMP/probe/out
+          { echo "## $PROBE_TAG"; echo '```'; sed -n '/== machine/,$p' "$PROBE_OUT/setup.txt"; echo '```'; python3 tools/probe/summarize.py "$PROBE_OUT/phases.jsonl"; } >> "$GITHUB_STEP_SUMMARY" || true
+      - name: Sampler and OOM log
+        if: always()
+        run: |
+          PROBE_OUT=$RUNNER_TEMP/probe/out
+          tail -n 60 "$PROBE_OUT/sampler.txt" || true
+          sudo dmesg | grep -i oom || echo "no oom in dmesg"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: probe-${{ env.PROBE_TAG }}
+          path: |
+            ${{ runner.temp }}/probe/out/phases.jsonl
+            ${{ runner.temp }}/probe/out/setup.txt
+            ${{ runner.temp }}/probe/out/sampler.txt
+          retention-days: 7

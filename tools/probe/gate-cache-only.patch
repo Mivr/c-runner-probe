@@ -1,0 +1,62 @@
+diff --git a/.buckconfig.cache-only b/.buckconfig.cache-only
+new file mode 100644
+index 0000000..7515d08
+--- /dev/null
++++ b/.buckconfig.cache-only
+@@ -0,0 +1,17 @@
++# Cache-only overlay: local execution plus the Action Cache / CAS endpoint that
++# [buck2_re_client] in the cell's .buckconfig names (a loopback cache here), no
++# remote execution.
++#
++#   buck2 build --config-file gate/.buckconfig.cache-only //some:target
++#
++# NEVER use it in the gate proper or a grading run.
++[rbe]
++  cache_only = true
++
++[buck2]
++  # Buck2 uploads a local result only when the executor allows uploads AND the
++  # action does. Actions default to "no", so lift the per-action default here.
++  default_allow_cache_upload = true
++
++[fbcode]
++  disable_re_tests = true
+diff --git a/toolchains/platforms.bzl b/toolchains/platforms.bzl
+index 1c06a52..c155df8 100644
+--- a/toolchains/platforms.bzl
++++ b/toolchains/platforms.bzl
+@@ -20,15 +20,30 @@ def _exec_platform_impl(ctx: AnalysisContext) -> list[Provider]:
+     constraints.update(ctx.attrs.cpu_configuration[ConfigurationInfo].constraints)
+     constraints.update(ctx.attrs.os_configuration[ConfigurationInfo].constraints)
+     cfg = ConfigurationInfo(constraints = constraints, values = {})
+-    platform = ExecutionPlatformInfo(
+-        label = ctx.label.raw_target(),
+-        configuration = cfg,
++    # Read here, not in toolchains/BUCK: that file's sha256 is a verdict input.
++    if read_root_config("rbe", "cache_only", "false") == "true":
++        # Cache-only mode (.buckconfig.cache-only): every action runs locally, is looked up in
++        # the remote Action Cache first, and its result is uploaded. Same label, configuration
++        # and RE properties as the farm executor, so action digests are unchanged.
++        executor_config = CommandExecutorConfig(
++            local_enabled = True,
++            remote_enabled = False,
++            remote_cache_enabled = True,
++            allow_cache_uploads = True,
++            remote_execution_properties = re_properties(ctx.attrs.worker_image),
++            remote_execution_use_case = "buck2-default",
++        )
++    else:
+         executor_config = CommandExecutorConfig(
+             local_enabled = False,
+             remote_enabled = True,
+             remote_execution_properties = re_properties(ctx.attrs.worker_image),
+             remote_execution_use_case = "buck2-default",
+-        ),
++        )
++    platform = ExecutionPlatformInfo(
++        label = ctx.label.raw_target(),
++        configuration = cfg,
++        executor_config = executor_config,
+     )
+     return [
+         DefaultInfo(),

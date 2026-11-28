@@ -15,10 +15,12 @@ if ! ldconfig -p | grep -q 'libxml2.so.2 '; then
   $SUDO apt-get update -qq >/dev/null && $SUDO apt-get install -y -qq libxml2 >/dev/null
 fi
 ldconfig -p | grep 'libxml2.so.2 ' | head -1
-if [ -f gate/.buckconfig.local-only ]; then echo "local-only patch already applied"
-elif command -v git >/dev/null; then git -C gate apply ../tools/probe/gate-local-only.patch && echo "local-only patch applied (git apply)"
-else (cd gate && patch -p1 < ../tools/probe/gate-local-only.patch) && echo "local-only patch applied (patch)"; fi
-test -f gate/.buckconfig.local-only
+# MODE=local-only (default) or cache-only (loopback cache sidecar, see nl-sidecar.sh)
+MODE=${MODE:-local-only}; PATCH=tools/probe/gate-$MODE.patch
+if [ -f "gate/.buckconfig.$MODE" ]; then echo "$MODE patch already applied"
+elif command -v git >/dev/null; then git -C gate apply "../$PATCH" && echo "$MODE patch applied (git apply)"
+else (cd gate && patch -p1 < "../$PATCH") && echo "$MODE patch applied (patch)"; fi
+test -f "gate/.buckconfig.$MODE"
 echo "== machine"
 echo "nproc=$(nproc)"; free -m | awk '/^Mem:/{print "ram_mb=" $2 " avail_mb=" $7}'
 echo "cpu_model=$(lscpu | sed -n 's/^Model name:[[:space:]]*//p' | head -1)"

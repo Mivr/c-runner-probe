@@ -19,7 +19,8 @@ export BUCK2_BIN=${BUCK2_BIN:-$PROBE_HOME/bin/buck2}
 OUT=${PROBE_OUT:-$PROBE_HOME/out}; mkdir -p "$OUT"
 JOBS=${JOBS:-4}; PHASES=${PHASES:-toolchain default san mutants}
 B=gate/tools/buck2
-CFG=(--config-file gate/.buckconfig.local-only -j "$JOBS")
+OVERLAY=${OVERLAY:-gate/.buckconfig.local-only}
+CFG=(--config-file "$OVERLAY" -j "$JOBS")
 LABELS="$*"; TAG=${PROBE_TAG:-$(echo "$LABELS" | sed 's/[^A-Za-z0-9]\+/_/g;s/^_//;s/_$//' | cut -c1-60)}
 [ $# -gt 1 ] && TAG=${PROBE_TAG:-multi$#}
 JSONL=$OUT/phases.jsonl; WORST=0
@@ -28,7 +29,7 @@ JSONL=$OUT/phases.jsonl; WORST=0
 RES=(); LIBS=()
 for l in "$@"; do
   pkg=${l%%:*}; LIBS+=("$l")
-  while IFS= read -r t; do RES+=("${t#biz}"); done < <("$B" uquery --config-file gate/.buckconfig.local-only "kind(ctest_results, ${pkg}:)" 2>/dev/null | grep '^biz//' | sort)
+  while IFS= read -r t; do RES+=("${t#biz}"); done < <("$B" uquery --config-file "$OVERLAY" "kind(ctest_results, ${pkg}:)" 2>/dev/null | grep '^biz//' | sort)
 done
 echo "discovered ${#RES[@]} ctest_results targets for $LABELS" >&2
 
