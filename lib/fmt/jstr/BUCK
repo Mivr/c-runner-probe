@@ -1,0 +1,15 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "jstr",
+    srcs = ["src/jstr.c"],
+    headers = ["jstr.h"],
+    deps = [
+        "//lib/base/core:core",
+        "//lib/fmt/jutf8:jutf8",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_test(name = "jstr_test", srcs = ["tests/jstr_test.c"], deps = [":jstr"])
+c_test(name = "jstr_limit_test", srcs = ["tests/jstr_limit_test.c"], deps = [":jstr"])

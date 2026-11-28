@@ -1,0 +1,16 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "jw",
+    srcs = ["src/writer.c"],
+    headers = ["jw.h"],
+    deps = [
+        "//lib/fmt/jutf8:jutf8",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_test(name = "writer_test", srcs = ["tests/writer_test.c"], deps = [":jw", "//lib/base/core:core"])

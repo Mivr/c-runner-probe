@@ -1,0 +1,10 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "jtok",
+    srcs = ["src/jtok.c"],
+    headers = ["jtok.h"],
+    visibility = ["PUBLIC"],
+)
+
+c_test(name = "jtok_test", srcs = ["tests/jtok_test.c"], deps = [":jtok"])

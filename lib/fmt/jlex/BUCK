@@ -1,0 +1,17 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "jlex",
+    srcs = ["src/jlex.c"],
+    headers = ["jlex.h"],
+    deps = [
+        "//lib/fmt/jpnum:jpnum",
+        "//lib/fmt/jutf8:jutf8",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_test(name = "jlex_test", srcs = ["tests/jlex_test.c"], deps = [":jlex"])

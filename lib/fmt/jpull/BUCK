@@ -1,0 +1,78 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "jpull",
+    srcs = ["src/jpull.c"],
+    headers = ["jpull.h"],
+    deps = [
+        "//lib/fmt/jlex:jlex",
+        "//lib/fmt/jpnum:jpnum",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_test(name = "tokens_test", srcs = ["tests/tokens_test.c"], deps = [
+        ":jpull",
+        "//lib/base/core:core",
+    ])
+
+c_test(name = "errors_test", srcs = ["tests/errors_test.c"], deps = [
+        ":jpull",
+        "//lib/base/core:core",
+    ])
+
+c_test(name = "chunk_test", srcs = ["tests/chunk_test.c"], deps = [
+        ":jpull",
+        "//lib/base/core:core",
+    ])
+
+c_test(name = "limits_test", srcs = ["tests/limits_test.c"], deps = [
+        ":jpull",
+        "//lib/base/core:core",
+    ])
+
+c_test(name = "schema_test", srcs = ["tests/schema_test.c"], deps = [
+        ":jpull",
+        "//lib/base/core:core",
+    ])
+
+c_test(name = "diff_corpus_a_test", srcs = ["tests/diff_corpus_a_test.c"], deps = [
+        ":jpull",
+        "//lib/fmt/jdom:jdom",
+        "//lib/base/core:core",
+    ])
+
+c_test(name = "diff_corpus_b_test", srcs = ["tests/diff_corpus_b_test.c"], deps = [
+        ":jpull",
+        "//lib/fmt/jdom:jdom",
+        "//lib/base/core:core",
+    ])
+
+c_test(name = "diff_corpus_c_test", srcs = ["tests/diff_corpus_c_test.c"], deps = [
+        ":jpull",
+        "//lib/fmt/jdom:jdom",
+        "//lib/base/core:core",
+    ])
+
+c_test(name = "diff_enum_test", srcs = ["tests/diff_enum_test.c"], deps = [
+        ":jpull",
+        "//lib/fmt/jdom:jdom",
+        "//lib/base/core:core",
+    ])
+
+c_test(name = "schema_diff_test", srcs = ["tests/schema_diff_test.c"], deps = [
+        ":jpull",
+        "//lib/fmt/jdom:jdom",
+        "//lib/base/core:core",
+    ])
+
+c_test(name = "depth_test", srcs = ["tests/depth_test.c"], deps = [":jpull", "//lib/base/core:core"])
+
+c_test(name = "skip_test", srcs = ["tests/skip_test.c"], deps = [":jpull", "//lib/base/core:core"])
+
+c_test(name = "skip_rules_test", srcs = ["tests/skip_rules_test.c"], deps = [":jpull", "//lib/base/core:core"])
+
+c_test(name = "reuse_test", srcs = ["tests/reuse_test.c"], deps = [":jpull", "//lib/base/core:core"])

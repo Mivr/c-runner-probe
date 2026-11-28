@@ -1,0 +1,12 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "jkidx",
+    srcs = ["src/jkidx.c"],
+    headers = ["jkidx.h"],
+    deps = [], exported_deps = ["//lib/base/core:core"],
+    visibility = ["PUBLIC"],
+)
+
+c_test(name = "jkidx_test", srcs = ["tests/jkidx_test.c"], deps = [":jkidx"])
+c_test(name = "jkidx_rot_test", srcs = ["tests/jkidx_rot_test.c"], deps = [":jkidx"])

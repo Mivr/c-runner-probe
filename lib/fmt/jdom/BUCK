@@ -1,0 +1,51 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "jdom",
+    srcs = [
+        "src/parse.c",
+        "src/value.c",
+        "src/write.c",
+    ],
+    headers = [
+        "jdom.h",
+        "src/internal.h",
+    ],
+    deps = [
+        "//lib/fmt/jkidx:jkidx",
+        "//lib/fmt/jnum:jnum",
+        "//lib/fmt/jstr:jstr",
+        "//lib/fmt/jtok:jtok",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/fmt/jw:jw",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_test(name = "value_test", srcs = ["tests/value_test.c"], deps = [":jdom", "//lib/base/core:core"])
+
+c_test(name = "string_test", srcs = ["tests/string_test.c"], deps = [":jdom", "//lib/base/core:core"])
+
+c_test(name = "utf8_test", srcs = ["tests/utf8_test.c"], deps = [":jdom", "//lib/base/core:core"])
+
+c_test(name = "number_test", srcs = ["tests/number_test.c"], deps = [":jdom", "//lib/base/core:core"])
+
+c_test(name = "syntax_test", srcs = ["tests/syntax_test.c"], deps = [":jdom", "//lib/base/core:core"])
+
+c_test(name = "limits_test", srcs = ["tests/limits_test.c"], deps = [":jdom", "//lib/base/core:core"])
+
+c_test(name = "corpus_test", srcs = ["tests/corpus_test.c"], deps = [":jdom", "//lib/base/core:core"])
+
+c_test(name = "roundtrip_test", srcs = ["tests/roundtrip_test.c"], deps = [":jdom", "//lib/fmt/jw:jw", "//lib/base/core:core"])
+
+c_test(name = "arena_test", srcs = ["tests/arena_test.c"], deps = [":jdom", "//lib/base/core:core"])
+
+c_test(name = "complexity_test", srcs = ["tests/complexity_test.c"], deps = [":jdom", "//lib/fmt/jw:jw", "//lib/base/core:core"])
+
+c_test(name = "survivor_input_test", srcs = ["tests/survivor_input_test.c"], deps = [":jdom", "//lib/base/core:core"])
+
+c_test(name = "survivor_keys_test", srcs = ["tests/survivor_keys_test.c"], deps = [":jdom", "//lib/base/core:core"])
+
+c_test(name = "survivor_text_test", srcs = ["tests/survivor_text_test.c"], deps = [":jdom", "//lib/fmt/jw:jw", "//lib/base/core:core"])
