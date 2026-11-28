@@ -21,6 +21,11 @@ if [ -f "gate/.buckconfig.$MODE" ]; then echo "$MODE patch already applied"
 elif command -v git >/dev/null; then git -C gate apply "../$PATCH" && echo "$MODE patch applied (git apply)"
 else (cd gate && patch -p1 < "../$PATCH") && echo "$MODE patch applied (patch)"; fi
 test -f "gate/.buckconfig.$MODE"
+# KILLSESSION=1: probe-only change to the mutation helper, so a test left running after a timeout is killed too
+if [ "${KILLSESSION:-0}" = 1 ]; then
+  if grep -q 'def kill_session' gate/mutate/tool.py; then echo "killsession patch already applied"
+  else git -C gate apply ../tools/probe/gate-killsession.patch && echo "killsession patch applied"; fi
+fi
 echo "== machine"
 echo "nproc=$(nproc)"; free -m | awk '/^Mem:/{print "ram_mb=" $2 " avail_mb=" $7}'
 echo "cpu_model=$(lscpu | sed -n 's/^Model name:[[:space:]]*//p' | head -1)"

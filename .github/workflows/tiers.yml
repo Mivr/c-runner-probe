@@ -10,10 +10,19 @@ on:
         description: "module labels for the mutants job (empty = all eleven)"
         default: ''
         type: string
+      killsession:
+        description: "1 = apply tools/probe/gate-killsession.patch"
+        default: '1'
+        type: string
+      memcap:
+        description: "memory cap for the mutants phase, e.g. 10G (empty = none)"
+        default: ''
+        type: string
 permissions:
   contents: read
 env:
   JOBS: "4"
+  KILLSESSION: ${{ inputs.killsession }}
 jobs:
   subsystem-tests:
     if: inputs.only != 'mutants'
@@ -94,8 +103,7 @@ jobs:
         id: ph_mutants
         timeout-minutes: 55
         env:
-          MEMCAP: 10G
-          CPUWEIGHT: "10"
+          MEMCAP: ${{ inputs.memcap }}
         run: PHASES=mutants bash tools/probe/leaf.sh ${{ inputs.labels || '//lib/base/core:core //lib/fmt/jdom:jdom //lib/fmt/jkidx:jkidx //lib/fmt/jlex:jlex //lib/fmt/jnum:jnum //lib/fmt/jpnum:jpnum //lib/fmt/jpull:jpull //lib/fmt/jstr:jstr //lib/fmt/jtok:jtok //lib/fmt/jutf8:jutf8 //lib/fmt/jw:jw' }}
       - name: Summary
         if: always()

@@ -1,0 +1,34 @@
+diff --git a/mutate/tool.py b/mutate/tool.py
+index 48c4a72..ccb7a7a 100644
+--- a/mutate/tool.py
++++ b/mutate/tool.py
+@@ -206,6 +206,21 @@ def adaptive_limit(baseline_wall, baseline_timed_out):
+     return min(max(TIMEOUT_FACTOR * baseline_wall, TIMEOUT_MIN_SECONDS), RUN_TIMEOUT_SECONDS)
+ 
+ 
++def kill_session(sid):
++    """SIGKILL every process of session SID. The test binary is a session leader, but ctest puts each test in a
++    process group of its own (`setpgid(0, 0)`), so killing the binary's group leaves a running test behind."""
++    for name in os.listdir("/proc"):
++        if not name.isdigit():
++            continue
++        try:
++            with open("/proc/%s/stat" % name) as handle:
++                fields = handle.read().rsplit(")", 1)[1].split()
++            if int(fields[3]) == sid:  # after the name: state, parent, process group, session
++                os.kill(int(name), signal.SIGKILL)
++        except (OSError, IndexError, ValueError):
++            continue
++
++
+ def run_binary(binary, results, limit=RUN_TIMEOUT_SECONDS):
+     """Run a ctest binary in its own process group; (rc, timed_out)."""
+     process = subprocess.Popen([binary, "--seed", "1", "--out", results], start_new_session=True,
+@@ -215,6 +230,7 @@ def run_binary(binary, results, limit=RUN_TIMEOUT_SECONDS):
+         return process.wait(timeout=limit), False
+     except subprocess.TimeoutExpired:
+         os.killpg(process.pid, signal.SIGKILL)
++        kill_session(process.pid)
+         process.wait()
+         return -signal.SIGKILL, True
+ 
