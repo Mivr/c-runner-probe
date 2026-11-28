@@ -1,12 +1,18 @@
 name: tiers
 on:
   workflow_dispatch:
+    inputs:
+      only:
+        description: "all or mutants"
+        default: all
+        type: string
 permissions:
   contents: read
 env:
   JOBS: "4"
 jobs:
   subsystem-tests:
+    if: inputs.only != 'mutants'
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     env:
@@ -84,7 +90,8 @@ jobs:
         id: ph_mutants
         timeout-minutes: 55
         env:
-          MEMCAP: 11G
+          MEMCAP: 10G
+          CPUWEIGHT: "10"
         run: PHASES=mutants bash tools/probe/leaf.sh //lib/base/core:core //lib/fmt/jdom:jdom //lib/fmt/jkidx:jkidx //lib/fmt/jlex:jlex //lib/fmt/jnum:jnum //lib/fmt/jpnum:jpnum //lib/fmt/jpull:jpull //lib/fmt/jstr:jstr //lib/fmt/jtok:jtok //lib/fmt/jutf8:jutf8 //lib/fmt/jw:jw
       - name: Summary
         if: always()

@@ -9,7 +9,7 @@
 #   default    each module's lib + its own ctest_results targets, default platform
 #   san        same targets, --target-platforms toolchains//:linux_san
 #   mutants    c_mutants target(s) from gen_mutants.py, --target-platforms toolchains//:linux_release
-# Env: MEMCAP (e.g. 11G: run each phase in a capped cgroup scope), JOBS (4), PROBE_HOME, PROBE_OUT, BUCK2_BIN, TO_<phase> seconds per phase (default 1500), PHASES.
+# Env: MEMCAP (e.g. 11G: run each phase in a capped cgroup scope; CPUWEIGHT lowers its CPU share vs the runner agent), JOBS (4), PROBE_HOME, PROBE_OUT, BUCK2_BIN, TO_<phase> seconds per phase (default 1500), PHASES.
 # Several labels build in one buck2 invocation per phase ("subsystem" mode).
 set -uo pipefail
 ROOT=$(cd "$(dirname "$0")/../.." && pwd); cd "$ROOT"
@@ -52,7 +52,7 @@ run_phase() { # phase, timeout_s, buck2 args...
   t0=$(date +%s.%N)
   if [ -n "${MEMCAP:-}" ] && [ "$(id -u)" != 0 ] && command -v systemd-run >/dev/null; then
     # run the phase in a memory-capped cgroup scope so a runaway mutant is killed there, not the runner agent
-    timeout -k 20 "$to" sudo systemd-run --scope --quiet -p MemoryMax="$MEMCAP" -p MemorySwapMax=0 \
+    timeout -k 20 "$to" sudo systemd-run --scope --quiet -p MemoryMax="$MEMCAP" -p MemorySwapMax=0 -p CPUWeight="${CPUWEIGHT:-100}" \
       sudo -E -u "$(id -un)" env "PATH=$PATH" "HOME=$HOME" "BUCK2_BIN=$BUCK2_BIN" "$B" "$@" >"$log" 2>&1; rc=$?
   else
     timeout -k 20 "$to" "$B" "$@" >"$log" 2>&1; rc=$?
